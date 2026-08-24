@@ -1,0 +1,2014 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>芯片测试系统对比分析报告</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f7fa; color: #333; line-height: 1.6; }
+  .container { max-width: 1400px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 28px; color: #1a1a2e; margin-bottom: 8px; }
+  h2 { font-size: 22px; color: #1a1a2e; margin: 32px 0 16px; padding-bottom: 8px; border-bottom: 2px solid #4a6cf7; }
+  h3 { font-size: 17px; color: #333; margin: 20px 0 10px; }
+  .subtitle { color: #666; font-size: 14px; margin-bottom: 24px; }
+
+  /* Summary cards */
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .card-title { font-size: 13px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+  .system-name { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+  .stat-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 14px; }
+  .stat-label { color: #666; }
+  .stat-value { font-weight: 600; }
+
+  .pass-rate { font-size: 32px; font-weight: 800; }
+  .pass-good { color: #00c853; }
+  .pass-bad { color: #ff3d00; }
+
+  /* Charts */
+  .chart-container { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 24px; }
+  .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+  @media (max-width: 900px) { .chart-row { grid-template-columns: 1fr; } }
+  canvas { max-height: 350px; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: #4a6cf7; color: #fff; padding: 10px 8px; text-align: left; position: sticky; top: 0; }
+  td { padding: 8px; border-bottom: 1px solid #eee; }
+  tr:hover { background: #f8f9ff; }
+  .table-wrap { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); overflow-x: auto; max-height: 500px; overflow-y: auto; margin-bottom: 24px; }
+  .num { text-align: right; font-family: 'Consolas', monospace; }
+  .diff-high { color: #ff3d00; font-weight: 700; }
+  .diff-mid { color: #ff9800; }
+  .diff-low { color: #00c853; }
+
+  /* Category bars */
+  .cat-bar-container { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 24px; }
+  .cat-bar { display: flex; align-items: center; margin-bottom: 10px; gap: 12px; }
+  .cat-label { width: 180px; font-size: 13px; font-weight: 600; text-align: right; }
+  .cat-bar-track { flex: 1; height: 24px; background: #f0f0f0; border-radius: 12px; overflow: hidden; position: relative; }
+  .cat-bar-fill { height: 100%; border-radius: 12px; display: flex; align-items: center; padding-left: 8px; color: #fff; font-size: 11px; font-weight: 600; transition: width 0.5s; }
+  .cat-count { width: 60px; font-size: 13px; color: #666; }
+
+  /* Insight box */
+  .insight { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; border-radius: 12px; padding: 24px; margin-bottom: 24px; }
+  .insight h3 { color: #fff; margin-top: 0; }
+  .insight ul { list-style: none; padding: 0; }
+  .insight li { padding: 6px 0; padding-left: 24px; position: relative; }
+  .insight li::before { content: '→'; position: absolute; left: 0; }
+
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .badge-red { background: #ffebee; color: #c62828; }
+  .badge-orange { background: #fff3e0; color: #e65100; }
+  .badge-green { background: #e8f5e9; color: #2e7d32; }
+  .badge-blue { background: #e3f2fd; color: #1565c0; }
+
+  .footer { text-align: center; color: #999; font-size: 12px; padding: 24px 0; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>芯片测试系统对比分析报告</h1>
+<p class="subtitle">SY6541 芯片 | MTS2000 vs STS8300 | 生成时间：2026-08-13</p>
+
+<!-- Summary Cards -->
+<div class="summary-grid">
+  <div class="card">
+    <div class="card-title">测试系统 1</div>
+    <div class="system-name">MTS2000</div>
+    <div class="stat-row"><span class="stat-label">测试日期</span><span class="stat-value">2026-08-13</span></div>
+    <div class="stat-row"><span class="stat-label">测试数量</span><span class="stat-value">30 颗</span></div>
+    <div class="stat-row"><span class="stat-label">通过</span><span class="stat-value pass-good">25 颗</span></div>
+    <div class="stat-row"><span class="stat-label">失败</span><span class="stat-value pass-bad">5 颗</span></div>
+    <div class="stat-row"><span class="stat-label">良率</span><span class="stat-value pass pass-bad">83.3%</span></div>
+    <div class="stat-row"><span class="stat-label">平均测试时间</span><span class="stat-value">6554 ms</span></div>
+    <div class="stat-row"><span class="stat-label">测试项数</span><span class="stat-value">817</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">测试系统 2</div>
+    <div class="system-name">STS8300</div>
+    <div class="stat-row"><span class="stat-label">测试日期</span><span class="stat-value">2025-11-28</span></div>
+    <div class="stat-row"><span class="stat-label">测试数量</span><span class="stat-value">30 颗</span></div>
+    <div class="stat-row"><span class="stat-label">通过</span><span class="stat-value pass-good">30 颗</span></div>
+    <div class="stat-row"><span class="stat-label">失败</span><span class="stat-value pass-bad">0 颗</span></div>
+    <div class="stat-row"><span class="stat-label">良率</span><span class="stat-value pass pass-good">100.0%</span></div>
+    <div class="stat-row"><span class="stat-label">平均测试时间</span><span class="stat-value">9561 ms</span></div>
+    <div class="stat-row"><span class="stat-label">测试项数</span><span class="stat-value">844</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">关键差异对比</div>
+    <div class="system-name">差异概览</div>
+    <div class="stat-row"><span class="stat-label">共有测试项</span><span class="stat-value">795 项</span></div>
+    <div class="stat-row"><span class="stat-label">MTS2000 独有</span><span class="stat-value">22 项</span></div>
+    <div class="stat-row"><span class="stat-label">STS8300 独有</span><span class="stat-value">49 项</span></div>
+    <div class="stat-row"><span class="stat-label">限值不同项</span><span class="stat-value"><span class="badge badge-orange">90 项</span></span></div>
+    <div class="stat-row"><span class="stat-label">差异 &lt; 1% 项</span><span class="stat-value"><span class="badge badge-green">447 项</span></span></div>
+    <div class="stat-row"><span class="stat-label">差异 &gt; 100% 项</span><span class="stat-value"><span class="badge badge-red">89 项</span></span></div>
+  </div>
+</div>
+
+<!-- Insight Box -->
+<div class="insight">
+  <h3>核心发现</h3>
+  <ul>
+    <li><b>良率差异显著：</b>MTS2000 良率 83.3%，STS8300 良率 100.0%，相差 16.7 个百分点。STS8300 全部通过，MTS2000 有 5 颗失败</li>
+    <li><b>测试效率：</b>MTS2000 平均 6554ms/颗，STS8300 平均 9561ms/颗，MTS2000 快约 31.5%</li>
+    <li><b>Leakage 类测试差异最大：</b>平均相对差异达 1250.7%，MTS2000 测得的漏电流普遍高于 STS8300，可能与测试硬件/布局有关</li>
+    <li><b>90 项测试限值不同：</b>主要集中在 flag/mask/stat 类数字量测试项，MTS2000 限值 [0,10] 对应 STS8300 限值 [0.5,1.5]，属于判定逻辑差异</li>
+    <li><b>OS（开短路）测试一致性较好：</b>94 项 OS 测试平均差异仅 1.9%，两套系统在此类测试上匹配度高</li>
+    <li><b>447 项测试差异小于 1%：</b>占比 56.2%，说明大部分测试项两套系统测量结果高度一致</li>
+  </ul>
+</div>
+
+<!-- Charts -->
+<h2>可视化分析</h2>
+
+<div class="chart-row">
+  <div class="chart-container">
+    <h3>良率对比</h3>
+    <canvas id="passRateChart"></canvas>
+  </div>
+  <div class="chart-container">
+    <h3>平均测试时间对比 (ms)</h3>
+    <canvas id="testTimeChart"></canvas>
+  </div>
+</div>
+
+<div class="chart-container">
+  <h3>测试项相对差异分布</h3>
+  <canvas id="diffDistChart"></canvas>
+</div>
+
+<div class="chart-container">
+  <h3>各测试类别平均相对差异</h3>
+  <canvas id="categoryChart"></canvas>
+</div>
+
+<!-- Category bars -->
+<h2>测试项分类差异</h2>
+<div class="cat-bar-container">
+  <p style="margin-bottom:16px; color:#666; font-size:13px;">按测试类别统计平均相对差异（对数刻度，数值越小代表一致性越好）</p>
+
+    <div class="cat-bar">
+      <div class="cat-label">OS (Open/Short)</div>
+      <div class="cat-bar-track">
+        <div class="cat-bar-fill" style="width:1.934685387261896%; background:#43a047;">
+          1.9%
+        </div>
+      </div>
+      <div class="cat-count">94项</div>
+    </div>
+
+    <div class="cat-bar">
+      <div class="cat-label">Leakage</div>
+      <div class="cat-bar-track">
+        <div class="cat-bar-fill" style="width:100%; background:#e53935;">
+          1250.7%
+        </div>
+      </div>
+      <div class="cat-count">76项</div>
+    </div>
+
+    <div class="cat-bar">
+      <div class="cat-label">IQ (Quiescent Current)</div>
+      <div class="cat-bar-track">
+        <div class="cat-bar-fill" style="width:1.649500017785409%; background:#43a047;">
+          1.6%
+        </div>
+      </div>
+      <div class="cat-count">22项</div>
+    </div>
+
+    <div class="cat-bar">
+      <div class="cat-label">Resistance</div>
+      <div class="cat-bar-track">
+        <div class="cat-bar-fill" style="width:0.910019245402509%; background:#43a047;">
+          0.9%
+        </div>
+      </div>
+      <div class="cat-count">15项</div>
+    </div>
+
+    <div class="cat-bar">
+      <div class="cat-label">VBG (Bandgap)</div>
+      <div class="cat-bar-track">
+        <div class="cat-bar-fill" style="width:65.75120415065075%; background:#fb8c00;">
+          65.8%
+        </div>
+      </div>
+      <div class="cat-count">10项</div>
+    </div>
+
+    <div class="cat-bar">
+      <div class="cat-label">IZTC</div>
+      <div class="cat-bar-track">
+        <div class="cat-bar-fill" style="width:100%; background:#e53935;">
+          300.3%
+        </div>
+      </div>
+      <div class="cat-count">5项</div>
+    </div>
+
+    <div class="cat-bar">
+      <div class="cat-label">VREF</div>
+      <div class="cat-bar-track">
+        <div class="cat-bar-fill" style="width:79.683304653319%; background:#fb8c00;">
+          79.7%
+        </div>
+      </div>
+      <div class="cat-count">5项</div>
+    </div>
+
+    <div class="cat-bar">
+      <div class="cat-label">CLK (Clock)</div>
+      <div class="cat-bar-track">
+        <div class="cat-bar-fill" style="width:41.56362227034542%; background:#fb8c00;">
+          41.6%
+        </div>
+      </div>
+      <div class="cat-count">20项</div>
+    </div>
+
+    <div class="cat-bar">
+      <div class="cat-label">POR/Flag</div>
+      <div class="cat-bar-track">
+        <div class="cat-bar-fill" style="width:2.4390243902439024%; background:#43a047;">
+          2.4%
+        </div>
+      </div>
+      <div class="cat-count">41项</div>
+    </div>
+
+    <div class="cat-bar">
+      <div class="cat-label">Address/Enable</div>
+      <div class="cat-bar-track">
+        <div class="cat-bar-fill" style="width:1.0050190570607485%; background:#43a047;">
+          1.0%
+        </div>
+      </div>
+      <div class="cat-count">22项</div>
+    </div>
+
+    <div class="cat-bar">
+      <div class="cat-label">VBAT/Voltage</div>
+      <div class="cat-bar-track">
+        <div class="cat-bar-fill" style="width:68.78516815107135%; background:#fb8c00;">
+          68.8%
+        </div>
+      </div>
+      <div class="cat-count">90项</div>
+    </div>
+
+    <div class="cat-bar">
+      <div class="cat-label">Charger/Converter</div>
+      <div class="cat-bar-track">
+        <div class="cat-bar-fill" style="width:1.4191777411125346%; background:#43a047;">
+          1.4%
+        </div>
+      </div>
+      <div class="cat-count">42项</div>
+    </div>
+
+    <div class="cat-bar">
+      <div class="cat-label">Other</div>
+      <div class="cat-bar-track">
+        <div class="cat-bar-fill" style="width:75.10233232634668%; background:#fb8c00;">
+          75.1%
+        </div>
+      </div>
+      <div class="cat-count">353项</div>
+    </div>
+
+</div>
+
+<!-- Top different items table -->
+<h2>差异最大的测试项 TOP 30</h2>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>测试项</th>
+        <th>单位</th>
+        <th class="num">MTS2000 均值</th>
+        <th class="num">STS8300 均值</th>
+        <th class="num">差值</th>
+        <th class="num">相对差异%</th>
+        <th>差异等级</th>
+      </tr>
+    </thead>
+    <tbody>
+
+      <tr>
+        <td>1</td>
+        <td style="font-family:monospace; font-size:12px;">leak_bst3a_c2pa_post</td>
+        <td>uA</td>
+        <td class="num">0.065693</td>
+        <td class="num">0.000280</td>
+        <td class="num diff-high">0.065413</td>
+        <td class="num diff-high">23361.8%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>2</td>
+        <td style="font-family:monospace; font-size:12px;">leak_bst3b_c2pb_post</td>
+        <td>uA</td>
+        <td class="num">0.064303</td>
+        <td class="num">0.000387</td>
+        <td class="num diff-high">0.063917</td>
+        <td class="num diff-high">16530.2%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>3</td>
+        <td style="font-family:monospace; font-size:12px;">b_af</td>
+        <td>mV</td>
+        <td class="num">-0.850128</td>
+        <td class="num">0.005470</td>
+        <td class="num diff-high">-0.855598</td>
+        <td class="num diff-high">15641.6%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>4</td>
+        <td style="font-family:monospace; font-size:12px;">leak_bst3a_c2pa</td>
+        <td>uA</td>
+        <td class="num">0.084983</td>
+        <td class="num">0.000720</td>
+        <td class="num diff-high">0.084263</td>
+        <td class="num diff-high">11703.2%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>5</td>
+        <td style="font-family:monospace; font-size:12px;">leak_bst3b_c2pb</td>
+        <td>uA</td>
+        <td class="num">0.082503</td>
+        <td class="num">0.000867</td>
+        <td class="num diff-high">0.081637</td>
+        <td class="num diff-high">9419.6%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>6</td>
+        <td style="font-family:monospace; font-size:12px;">leak_q9</td>
+        <td>uA</td>
+        <td class="num">0.001743</td>
+        <td class="num">-0.000023</td>
+        <td class="num diff-high">0.001767</td>
+        <td class="num diff-high">7571.4%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>7</td>
+        <td style="font-family:monospace; font-size:12px;">spec_vbat_5p12v_af</td>
+        <td>%</td>
+        <td class="num">-0.015955</td>
+        <td class="num">0.000710</td>
+        <td class="num diff-high">-0.016665</td>
+        <td class="num diff-high">2347.2%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>8</td>
+        <td style="font-family:monospace; font-size:12px;">leak_q3b</td>
+        <td>uA</td>
+        <td class="num">0.006653</td>
+        <td class="num">0.000350</td>
+        <td class="num diff-high">0.006303</td>
+        <td class="num diff-high">1801.0%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>9</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_parton_ibus_adc_k_trim_check</td>
+        <td></td>
+        <td class="num">0.150197</td>
+        <td class="num">0.008273</td>
+        <td class="num diff-high">0.141923</td>
+        <td class="num diff-high">1715.4%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>10</td>
+        <td style="font-family:monospace; font-size:12px;">leak_q7a_post</td>
+        <td>uA</td>
+        <td class="num">0.015479</td>
+        <td class="num">0.000910</td>
+        <td class="num diff-high">0.014569</td>
+        <td class="num diff-high">1601.0%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>11</td>
+        <td style="font-family:monospace; font-size:12px;">leak_q3b_post</td>
+        <td>uA</td>
+        <td class="num">0.006286</td>
+        <td class="num">0.000417</td>
+        <td class="num diff-high">0.005870</td>
+        <td class="num diff-high">1408.7%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>12</td>
+        <td style="font-family:monospace; font-size:12px;">leak_bst1a_c1pa</td>
+        <td>uA</td>
+        <td class="num">0.010627</td>
+        <td class="num">-0.000843</td>
+        <td class="num diff-high">0.011470</td>
+        <td class="num diff-high">1360.1%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>13</td>
+        <td style="font-family:monospace; font-size:12px;">spec_vbat_3v_af</td>
+        <td>%</td>
+        <td class="num">-0.027890</td>
+        <td class="num">-0.001913</td>
+        <td class="num diff-high">-0.025976</td>
+        <td class="num diff-high">1357.6%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>14</td>
+        <td style="font-family:monospace; font-size:12px;">iztc_trim_check</td>
+        <td>%</td>
+        <td class="num">-0.070110</td>
+        <td class="num">0.005833</td>
+        <td class="num diff-high">-0.075944</td>
+        <td class="num diff-high">1301.9%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>15</td>
+        <td style="font-family:monospace; font-size:12px;">leak_q7b_post</td>
+        <td>uA</td>
+        <td class="num">0.009048</td>
+        <td class="num">0.000673</td>
+        <td class="num diff-high">0.008375</td>
+        <td class="num diff-high">1243.8%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>16</td>
+        <td style="font-family:monospace; font-size:12px;">leak_q7b</td>
+        <td>uA</td>
+        <td class="num">0.008557</td>
+        <td class="num">0.000653</td>
+        <td class="num diff-high">0.007903</td>
+        <td class="num diff-high">1209.7%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>17</td>
+        <td style="font-family:monospace; font-size:12px;">leak_bst1a_c1pa_post</td>
+        <td>uA</td>
+        <td class="num">0.010834</td>
+        <td class="num">-0.000987</td>
+        <td class="num diff-high">0.011821</td>
+        <td class="num diff-high">1198.1%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>18</td>
+        <td style="font-family:monospace; font-size:12px;">leak_q1a_post</td>
+        <td>uA</td>
+        <td class="num">0.049662</td>
+        <td class="num">0.004043</td>
+        <td class="num diff-high">0.045619</td>
+        <td class="num diff-high">1128.2%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>19</td>
+        <td style="font-family:monospace; font-size:12px;">leak_q7a</td>
+        <td>uA</td>
+        <td class="num">0.011113</td>
+        <td class="num">0.000923</td>
+        <td class="num diff-high">0.010190</td>
+        <td class="num diff-high">1103.6%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>20</td>
+        <td style="font-family:monospace; font-size:12px;">leak_q1b_post</td>
+        <td>uA</td>
+        <td class="num">0.044603</td>
+        <td class="num">0.003987</td>
+        <td class="num diff-high">0.040617</td>
+        <td class="num diff-high">1018.8%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>21</td>
+        <td style="font-family:monospace; font-size:12px;">leak_bst1b_c1pb</td>
+        <td>uA</td>
+        <td class="num">0.010310</td>
+        <td class="num">-0.001147</td>
+        <td class="num diff-high">0.011457</td>
+        <td class="num diff-high">999.1%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>22</td>
+        <td style="font-family:monospace; font-size:12px;">leak_bst1b_c1pb_post</td>
+        <td>uA</td>
+        <td class="num">0.010359</td>
+        <td class="num">-0.001247</td>
+        <td class="num diff-high">0.011605</td>
+        <td class="num diff-high">930.9%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>23</td>
+        <td style="font-family:monospace; font-size:12px;">spec_vbat_4p5v_af</td>
+        <td>%</td>
+        <td class="num">-0.019831</td>
+        <td class="num">-0.002017</td>
+        <td class="num diff-high">-0.017814</td>
+        <td class="num diff-high">883.4%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>24</td>
+        <td style="font-family:monospace; font-size:12px;">leak_addr</td>
+        <td>uA</td>
+        <td class="num">0.059477</td>
+        <td class="num">0.006420</td>
+        <td class="num diff-high">0.053057</td>
+        <td class="num diff-high">826.4%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>25</td>
+        <td style="font-family:monospace; font-size:12px;">leak_bst2_vo1</td>
+        <td>uA</td>
+        <td class="num">0.096233</td>
+        <td class="num">0.010470</td>
+        <td class="num diff-high">0.085763</td>
+        <td class="num diff-high">819.1%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>26</td>
+        <td style="font-family:monospace; font-size:12px;">leak_q10</td>
+        <td>uA</td>
+        <td class="num">0.001743</td>
+        <td class="num">-0.000267</td>
+        <td class="num diff-high">0.002010</td>
+        <td class="num diff-high">753.8%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>27</td>
+        <td style="font-family:monospace; font-size:12px;">spec_vbat_4v_af</td>
+        <td>%</td>
+        <td class="num">-0.021348</td>
+        <td class="num">0.003350</td>
+        <td class="num diff-high">-0.024698</td>
+        <td class="num diff-high">737.3%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>28</td>
+        <td style="font-family:monospace; font-size:12px;">leak_scl_post</td>
+        <td>uA</td>
+        <td class="num">0.007593</td>
+        <td class="num">0.000973</td>
+        <td class="num diff-high">0.006620</td>
+        <td class="num diff-high">680.1%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>29</td>
+        <td style="font-family:monospace; font-size:12px;">leak_bst2_vo1_post</td>
+        <td>uA</td>
+        <td class="num">0.065817</td>
+        <td class="num">0.008953</td>
+        <td class="num diff-high">0.056864</td>
+        <td class="num diff-high">635.1%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+      <tr>
+        <td>30</td>
+        <td style="font-family:monospace; font-size:12px;">leak_scl</td>
+        <td>uA</td>
+        <td class="num">0.008403</td>
+        <td class="num">0.001167</td>
+        <td class="num diff-high">0.007237</td>
+        <td class="num diff-high">620.3%</td>
+        <td><span class="badge badge-red">极大</span></td>
+      </tr>
+
+    </tbody>
+  </table>
+</div>
+
+<!-- Limit differences -->
+<h2>测试限值差异项 (90项)</h2>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>测试项</th>
+        <th>单位</th>
+        <th class="num">MTS2000 下限</th>
+        <th class="num">MTS2000 上限</th>
+        <th class="num">STS8300 下限</th>
+        <th class="num">STS8300 上限</th>
+        <th>差异说明</th>
+      </tr>
+    </thead>
+    <tbody>
+
+      <tr>
+        <td>1</td>
+        <td style="font-family:monospace; font-size:12px;">b_af</td>
+        <td>mV</td>
+        <td class="num">-3.0</td>
+        <td class="num">3.5</td>
+        <td class="num">-2.0</td>
+        <td class="num">2.0</td>
+        <td><span class="badge badge-orange">限值范围不同</span></td>
+      </tr>
+
+      <tr>
+        <td>2</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_2to1_vbus_err_hi_1p2</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>3</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_4to1_vbus_err_hi_1p25_flag</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>4</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_byp_vbus_err_hi_1p1</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>5</td>
+        <td style="font-family:monospace; font-size:12px;">q4_b_oc_p_bf</td>
+        <td>A</td>
+        <td class="num">14.5</td>
+        <td class="num">24.5</td>
+        <td class="num">15.6</td>
+        <td class="num">24.5</td>
+        <td><span class="badge badge-green">微小差异</span></td>
+      </tr>
+
+      <tr>
+        <td>6</td>
+        <td style="font-family:monospace; font-size:12px;">vbus_th_chg_en_hys</td>
+        <td>V</td>
+        <td class="num">0.02</td>
+        <td class="num">0.04</td>
+        <td class="num">0.02</td>
+        <td class="num">0.045</td>
+        <td><span class="badge badge-orange">限值范围不同</span></td>
+      </tr>
+
+      <tr>
+        <td>7</td>
+        <td style="font-family:monospace; font-size:12px;">vout_th_rev_en_hys</td>
+        <td>V</td>
+        <td class="num">0.05</td>
+        <td class="num">0.15</td>
+        <td class="num">0.05</td>
+        <td class="num">0.2</td>
+        <td><span class="badge badge-orange">限值范围不同</span></td>
+      </tr>
+
+      <tr>
+        <td>8</td>
+        <td style="font-family:monospace; font-size:12px;">vbat_ovp_disable</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>9</td>
+        <td style="font-family:monospace; font-size:12px;">vusb_ovp_21v</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>10</td>
+        <td style="font-family:monospace; font-size:12px;">vusb_ovp_disable</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>11</td>
+        <td style="font-family:monospace; font-size:12px;">q5_b_oc_n_af</td>
+        <td>A</td>
+        <td class="num">8.5</td>
+        <td class="num">13.4</td>
+        <td class="num">8.5</td>
+        <td class="num">12.4</td>
+        <td><span class="badge badge-green">微小差异</span></td>
+      </tr>
+
+      <tr>
+        <td>12</td>
+        <td style="font-family:monospace; font-size:12px;">vbus_present_hys</td>
+        <td>V</td>
+        <td class="num">0.15</td>
+        <td class="num">0.3</td>
+        <td class="num">0.15</td>
+        <td class="num">0.4</td>
+        <td><span class="badge badge-orange">限值范围不同</span></td>
+      </tr>
+
+      <tr>
+        <td>13</td>
+        <td style="font-family:monospace; font-size:12px;">otg_vbus_m</td>
+        <td>V</td>
+        <td class="num">7.6</td>
+        <td class="num">8.0</td>
+        <td class="num">7.5</td>
+        <td class="num">7.7</td>
+        <td><span class="badge badge-green">微小差异</span></td>
+      </tr>
+
+      <tr>
+        <td>14</td>
+        <td style="font-family:monospace; font-size:12px;">q5_b_oc_p_af</td>
+        <td>A</td>
+        <td class="num">6.6</td>
+        <td class="num">9.5</td>
+        <td class="num">6.6</td>
+        <td class="num">8.7</td>
+        <td><span class="badge badge-green">微小差异</span></td>
+      </tr>
+
+      <tr>
+        <td>15</td>
+        <td style="font-family:monospace; font-size:12px;">q4_b_oc_p_af</td>
+        <td>A</td>
+        <td class="num">14.5</td>
+        <td class="num">20.0</td>
+        <td class="num">15.6</td>
+        <td class="num">20.0</td>
+        <td><span class="badge badge-green">微小差异</span></td>
+      </tr>
+
+      <tr>
+        <td>16</td>
+        <td style="font-family:monospace; font-size:12px;">vout_ovp_5v_hys</td>
+        <td>V</td>
+        <td class="num">0.15</td>
+        <td class="num">0.3</td>
+        <td class="num">0.15</td>
+        <td class="num">0.35</td>
+        <td><span class="badge badge-orange">限值范围不同</span></td>
+      </tr>
+
+      <tr>
+        <td>17</td>
+        <td style="font-family:monospace; font-size:12px;">q5_a_oc_p_af</td>
+        <td>A</td>
+        <td class="num">6.6</td>
+        <td class="num">9.5</td>
+        <td class="num">6.6</td>
+        <td class="num">8.7</td>
+        <td><span class="badge badge-green">微小差异</span></td>
+      </tr>
+
+      <tr>
+        <td>18</td>
+        <td style="font-family:monospace; font-size:12px;">vbus_preesnt_fall</td>
+        <td>V</td>
+        <td class="num">2.67</td>
+        <td class="num">2.9</td>
+        <td class="num">2.6</td>
+        <td class="num">2.9</td>
+        <td><span class="badge badge-green">微小差异</span></td>
+      </tr>
+
+      <tr>
+        <td>19</td>
+        <td style="font-family:monospace; font-size:12px;">vout_ovp_5v_fall</td>
+        <td>V</td>
+        <td class="num">4.61</td>
+        <td class="num">4.91</td>
+        <td class="num">4.6</td>
+        <td class="num">4.91</td>
+        <td><span class="badge badge-green">微小差异</span></td>
+      </tr>
+
+      <tr>
+        <td>20</td>
+        <td style="font-family:monospace; font-size:12px;">vbat_3v_bf</td>
+        <td>V</td>
+        <td class="num">2.999</td>
+        <td class="num">3.001</td>
+        <td class="num">2.998</td>
+        <td class="num">3.002</td>
+        <td><span class="badge badge-green">微小差异</span></td>
+      </tr>
+
+      <tr>
+        <td>21</td>
+        <td style="font-family:monospace; font-size:12px;">q5_a_oc_n_af</td>
+        <td>A</td>
+        <td class="num">8.5</td>
+        <td class="num">13.5</td>
+        <td class="num">8.5</td>
+        <td class="num">12.4</td>
+        <td><span class="badge badge-green">微小差异</span></td>
+      </tr>
+
+      <tr>
+        <td>22</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_4to1_vbus_err_hi_disable</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>23</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_4to1_vbus_err_hi_flag</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>24</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_4to1_vbus_err_hi_mask</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>25</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_4to1_vbus_err_low_1p01</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>26</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_4to1_vbus_err_low_1p02</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>27</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_4to1_vbus_err_low_1p03</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>28</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_4to1_vbus_err_low_disable</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>29</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_4to1_vbus_err_low_flag</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>30</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_4to1_vbus_err_low_mask</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>31</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_4to1_vbus_ovp_15v_af</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>32</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_4to1_vbus_ovp_27v_af</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>33</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_4to1_vbus_ovp_disable</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>34</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_4to1_vbus_ovp_flag</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>35</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_4to1_vbus_ovp_mask</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>36</td>
+        <td style="font-family:monospace; font-size:12px;">otp</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>37</td>
+        <td style="font-family:monospace; font-size:12px;">pmid_hi</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>38</td>
+        <td style="font-family:monospace; font-size:12px;">por_flag</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>39</td>
+        <td style="font-family:monospace; font-size:12px;">tdie_otp</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>40</td>
+        <td style="font-family:monospace; font-size:12px;">tdie_otp_disable</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>41</td>
+        <td style="font-family:monospace; font-size:12px;">tdie_otp_flag</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>42</td>
+        <td style="font-family:monospace; font-size:12px;">vbat_ovp_4p85v_af</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>43</td>
+        <td style="font-family:monospace; font-size:12px;">vbat_ovp_5p225v_af</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>44</td>
+        <td style="font-family:monospace; font-size:12px;">vbat_ovp_flag</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>45</td>
+        <td style="font-family:monospace; font-size:12px;">vbat_ovp_mask</td>
+        <td></td>
+        <td class="num">0.0</td>
+        <td class="num">10.0</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>46</td>
+        <td style="font-family:monospace; font-size:12px;">vbus_low</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>47</td>
+        <td style="font-family:monospace; font-size:12px;">vbus_present_flag</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>48</td>
+        <td style="font-family:monospace; font-size:12px;">vbus_present_mask</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>49</td>
+        <td style="font-family:monospace; font-size:12px;">vbus_present_stat</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>50</td>
+        <td style="font-family:monospace; font-size:12px;">vbus_th_chg_en_flag</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>51</td>
+        <td style="font-family:monospace; font-size:12px;">vbus_th_chg_en_mask</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>52</td>
+        <td style="font-family:monospace; font-size:12px;">vbus_th_chg_en_stat</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>53</td>
+        <td style="font-family:monospace; font-size:12px;">vout_ovp_4p8v</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>54</td>
+        <td style="font-family:monospace; font-size:12px;">vout_ovp_5p2v</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>55</td>
+        <td style="font-family:monospace; font-size:12px;">vout_ovp_5p4v</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>56</td>
+        <td style="font-family:monospace; font-size:12px;">vout_ovp_disable</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>57</td>
+        <td style="font-family:monospace; font-size:12px;">vout_ovp_flag</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>58</td>
+        <td style="font-family:monospace; font-size:12px;">vout_ovp_mask</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>59</td>
+        <td style="font-family:monospace; font-size:12px;">vout_th_chg_en_flag</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>60</td>
+        <td style="font-family:monospace; font-size:12px;">vout_th_chg_en_mask</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>61</td>
+        <td style="font-family:monospace; font-size:12px;">vout_th_chg_en_stat</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>62</td>
+        <td style="font-family:monospace; font-size:12px;">vout_th_rev_en_flag</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>63</td>
+        <td style="font-family:monospace; font-size:12px;">vout_th_rev_en_mask</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>64</td>
+        <td style="font-family:monospace; font-size:12px;">vout_th_rev_en_stat</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>65</td>
+        <td style="font-family:monospace; font-size:12px;">vout_th_sw_regn_flag</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>66</td>
+        <td style="font-family:monospace; font-size:12px;">vout_th_sw_regn_mask</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>67</td>
+        <td style="font-family:monospace; font-size:12px;">vout_th_sw_regn_stat</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>68</td>
+        <td style="font-family:monospace; font-size:12px;">vout_uvlo_flag</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>69</td>
+        <td style="font-family:monospace; font-size:12px;">vout_uvlo_mask</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>70</td>
+        <td style="font-family:monospace; font-size:12px;">vout_uvlo_stat</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>71</td>
+        <td style="font-family:monospace; font-size:12px;">vusb_ovp_11v</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>72</td>
+        <td style="font-family:monospace; font-size:12px;">vusb_ovp_15v</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>73</td>
+        <td style="font-family:monospace; font-size:12px;">vusb_ovp_25v</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>74</td>
+        <td style="font-family:monospace; font-size:12px;">vusb_ovp_flag</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>75</td>
+        <td style="font-family:monospace; font-size:12px;">vusb_ovp_mask</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>76</td>
+        <td style="font-family:monospace; font-size:12px;">vusb_ovp_stat</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>77</td>
+        <td style="font-family:monospace; font-size:12px;">vusb_uvlo_flag</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>78</td>
+        <td style="font-family:monospace; font-size:12px;">vusb_uvlo_mask</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>79</td>
+        <td style="font-family:monospace; font-size:12px;">vusb_uvlo_stat</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>80</td>
+        <td style="font-family:monospace; font-size:12px;">vwpc_ovp_11v</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>81</td>
+        <td style="font-family:monospace; font-size:12px;">vwpc_ovp_15v</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>82</td>
+        <td style="font-family:monospace; font-size:12px;">vwpc_ovp_21v</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>83</td>
+        <td style="font-family:monospace; font-size:12px;">vwpc_ovp_25v</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>84</td>
+        <td style="font-family:monospace; font-size:12px;">vwpc_ovp_disable</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>85</td>
+        <td style="font-family:monospace; font-size:12px;">vwpc_ovp_flag</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>86</td>
+        <td style="font-family:monospace; font-size:12px;">vwpc_ovp_mask</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>87</td>
+        <td style="font-family:monospace; font-size:12px;">vwpc_ovp_stat</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>88</td>
+        <td style="font-family:monospace; font-size:12px;">vwpc_uvlo_flag</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>89</td>
+        <td style="font-family:monospace; font-size:12px;">vwpc_uvlo_mask</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+      <tr>
+        <td>90</td>
+        <td style="font-family:monospace; font-size:12px;">vwpc_uvlo_stat</td>
+        <td></td>
+        <td class="num">0.1</td>
+        <td class="num">10.1</td>
+        <td class="num">0.5</td>
+        <td class="num">1.5</td>
+        <td><span class="badge badge-blue">数字量判定逻辑差异</span></td>
+      </tr>
+
+    </tbody>
+  </table>
+</div>
+
+<!-- Most consistent items -->
+<h2>一致性最好的测试项 TOP 20（差异&lt;1%）</h2>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>测试项</th>
+        <th>单位</th>
+        <th class="num">MTS2000 均值</th>
+        <th class="num">STS8300 均值</th>
+        <th class="num">差值</th>
+        <th class="num">相对差异%</th>
+      </tr>
+    </thead>
+    <tbody>
+
+      <tr>
+        <td>1</td>
+        <td style="font-family:monospace; font-size:12px;">addr_en</td>
+        <td></td>
+        <td class="num">1.000000</td>
+        <td class="num">1.000000</td>
+        <td class="num diff-low">0.000000</td>
+        <td class="num diff-low">0.00%</td>
+      </tr>
+
+      <tr>
+        <td>2</td>
+        <td style="font-family:monospace; font-size:12px;">bst1a_ok</td>
+        <td></td>
+        <td class="num">1.000000</td>
+        <td class="num">1.000000</td>
+        <td class="num diff-low">0.000000</td>
+        <td class="num diff-low">0.00%</td>
+      </tr>
+
+      <tr>
+        <td>3</td>
+        <td style="font-family:monospace; font-size:12px;">bst1b_ok</td>
+        <td></td>
+        <td class="num">1.000000</td>
+        <td class="num">1.000000</td>
+        <td class="num diff-low">0.000000</td>
+        <td class="num diff-low">0.00%</td>
+      </tr>
+
+      <tr>
+        <td>4</td>
+        <td style="font-family:monospace; font-size:12px;">bst2_ok</td>
+        <td></td>
+        <td class="num">1.000000</td>
+        <td class="num">1.000000</td>
+        <td class="num diff-low">0.000000</td>
+        <td class="num diff-low">0.00%</td>
+      </tr>
+
+      <tr>
+        <td>5</td>
+        <td style="font-family:monospace; font-size:12px;">bst3a_ok</td>
+        <td></td>
+        <td class="num">1.000000</td>
+        <td class="num">1.000000</td>
+        <td class="num diff-low">0.000000</td>
+        <td class="num diff-low">0.00%</td>
+      </tr>
+
+      <tr>
+        <td>6</td>
+        <td style="font-family:monospace; font-size:12px;">bst3b_ok</td>
+        <td></td>
+        <td class="num">1.000000</td>
+        <td class="num">1.000000</td>
+        <td class="num diff-low">0.000000</td>
+        <td class="num diff-low">0.00%</td>
+      </tr>
+
+      <tr>
+        <td>7</td>
+        <td style="font-family:monospace; font-size:12px;">c1pa_hi</td>
+        <td></td>
+        <td class="num">1.000000</td>
+        <td class="num">1.000000</td>
+        <td class="num diff-low">0.000000</td>
+        <td class="num diff-low">0.00%</td>
+      </tr>
+
+      <tr>
+        <td>8</td>
+        <td style="font-family:monospace; font-size:12px;">c1pb_hi</td>
+        <td></td>
+        <td class="num">1.000000</td>
+        <td class="num">1.000000</td>
+        <td class="num diff-low">0.000000</td>
+        <td class="num diff-low">0.00%</td>
+      </tr>
+
+      <tr>
+        <td>9</td>
+        <td style="font-family:monospace; font-size:12px;">c2pa_hi</td>
+        <td></td>
+        <td class="num">1.000000</td>
+        <td class="num">1.000000</td>
+        <td class="num diff-low">0.000000</td>
+        <td class="num diff-low">0.00%</td>
+      </tr>
+
+      <tr>
+        <td>10</td>
+        <td style="font-family:monospace; font-size:12px;">c2pb_hi</td>
+        <td></td>
+        <td class="num">1.000000</td>
+        <td class="num">1.000000</td>
+        <td class="num diff-low">0.000000</td>
+        <td class="num diff-low">0.00%</td>
+      </tr>
+
+      <tr>
+        <td>11</td>
+        <td style="font-family:monospace; font-size:12px;">cfly_err_q1a</td>
+        <td></td>
+        <td class="num">1.000000</td>
+        <td class="num">1.000000</td>
+        <td class="num diff-low">0.000000</td>
+        <td class="num diff-low">0.00%</td>
+      </tr>
+
+      <tr>
+        <td>12</td>
+        <td style="font-family:monospace; font-size:12px;">cfly_err_q1b</td>
+        <td></td>
+        <td class="num">1.000000</td>
+        <td class="num">1.000000</td>
+        <td class="num diff-low">0.000000</td>
+        <td class="num diff-low">0.00%</td>
+      </tr>
+
+      <tr>
+        <td>13</td>
+        <td style="font-family:monospace; font-size:12px;">cfly_err_q5a</td>
+        <td></td>
+        <td class="num">1.000000</td>
+        <td class="num">1.000000</td>
+        <td class="num diff-low">0.000000</td>
+        <td class="num diff-low">0.00%</td>
+      </tr>
+
+      <tr>
+        <td>14</td>
+        <td style="font-family:monospace; font-size:12px;">cfly_err_q5b</td>
+        <td></td>
+        <td class="num">1.000000</td>
+        <td class="num">1.000000</td>
+        <td class="num diff-low">0.000000</td>
+        <td class="num diff-low">0.00%</td>
+      </tr>
+
+      <tr>
+        <td>15</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_2to1_flag</td>
+        <td></td>
+        <td class="num">1.000000</td>
+        <td class="num">1.000000</td>
+        <td class="num diff-low">0.000000</td>
+        <td class="num diff-low">0.00%</td>
+      </tr>
+
+      <tr>
+        <td>16</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_4to1_flag</td>
+        <td></td>
+        <td class="num">1.000000</td>
+        <td class="num">1.000000</td>
+        <td class="num diff-low">0.000000</td>
+        <td class="num diff-low">0.00%</td>
+      </tr>
+
+      <tr>
+        <td>17</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_4to1_ibus_ocp_peak_disable</td>
+        <td></td>
+        <td class="num">1.000000</td>
+        <td class="num">1.000000</td>
+        <td class="num diff-low">0.000000</td>
+        <td class="num diff-low">0.00%</td>
+      </tr>
+
+      <tr>
+        <td>18</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_4to1_ibus_ocp_peak_flag</td>
+        <td></td>
+        <td class="num">1.000000</td>
+        <td class="num">1.000000</td>
+        <td class="num diff-low">0.000000</td>
+        <td class="num diff-low">0.00%</td>
+      </tr>
+
+      <tr>
+        <td>19</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_4to1_ibus_ocp_peak_mask</td>
+        <td></td>
+        <td class="num">1.000000</td>
+        <td class="num">1.000000</td>
+        <td class="num diff-low">0.000000</td>
+        <td class="num diff-low">0.00%</td>
+      </tr>
+
+      <tr>
+        <td>20</td>
+        <td style="font-family:monospace; font-size:12px;">fwd_4to1_vbus_err_hi_disable</td>
+        <td></td>
+        <td class="num">1.000000</td>
+        <td class="num">1.000000</td>
+        <td class="num diff-low">0.000000</td>
+        <td class="num diff-low">0.00%</td>
+      </tr>
+
+    </tbody>
+  </table>
+</div>
+
+<h2>结论与建议</h2>
+<div class="card" style="padding:28px;">
+  <h3>1. 整体一致性评估</h3>
+  <p style="margin-bottom:16px; color:#555;">
+    两套测试系统共有 <b>795</b> 项相同测试项，其中 <b>447 项（56.2%）</b>差异小于1%，说明<b>大部分测试项的测量结果高度一致</b>。
+    特别是 OS（开短路）、电阻（Resistance）、地址/使能（Address/Enable）类测试，平均差异均在 2% 以内，两套系统在这些基础测试上具备良好的匹配度。
+  </p>
+
+  <h3>2. 主要差异来源</h3>
+  <ul style="margin-bottom:16px; color:#555; padding-left:20px;">
+    <li><b>Leakage（漏电流）类测试差异最大：</b>76 项 Leakage 测试平均相对差异达 1250.7%，MTS2000 测量值普遍高于 STS8300。这可能与两套系统的测试硬件板（PMU/器件连接方式）、寄生电容/电阻、测量分辨率或量程设置不同有关。</li>
+    <li><b>VBG/IZTC/VREF 修调类测试差异较大：</b>这类测试涉及 trim 后的精度验证，差异可能来自 trim 算法实现或测量条件设置的不同。</li>
+    <li><b>90 项测试限值不同：</b>其中大部分是 flag/mask/stat 类数字量测试项，MTS2000 使用 [0,10] 的宽限值，STS8300 使用 [0.5,1.5] 的窄限值，属于<b>判定逻辑差异而非物理量差异</b>。另有一些模拟量限值（如 OCP 电流限值、OVP 电压阈值）存在细微调整。</li>
+  </ul>
+
+  <h3>3. 良率差异分析</h3>
+  <p style="margin-bottom:16px; color:#555;">
+    MTS2000 良率 <b>83.3%</b>（25 Pass / 5 Fail），STS8300 良率 <b>100%</b>（30 Pass / 0 Fail）。
+    良率差异可能原因：
+  </p>
+  <ul style="margin-bottom:16px; color:#555; padding-left:20px;">
+    <li>测试芯片批次不同（MTS2000: 2026-08-13，STS8300: 2025-11-28），可能不是同一批芯片</li>
+    <li>MTS2000 的 Leakage 测量值偏高，可能导致部分芯片因漏电流超限而误判为 Fail</li>
+    <li>部分测试项限值不同，判定标准不一致</li>
+  </ul>
+
+  <h3>4. 建议</h3>
+  <ul style="color:#555; padding-left:20px;">
+    <li><b>对齐 Leakage 测试条件：</b>检查两套系统的 PMU 量程、测量时间、连接方式，确保硬件配置一致后再做对比</li>
+    <li><b>统一限值标准：</b>对 90 项限值不同的测试项进行评审，确认是系统实现差异还是规格变更</li>
+    <li><b>使用同批次芯片验证：</b>使用同一批芯片在两套系统上交叉测试，排除芯片批次差异的影响</li>
+    <li><b>关注 MTS2000 的 Fail 项：</b>分析 5 颗 Fail 芯片的具体失败测试项，确认是否为系统误判</li>
+    <li><b>Correlation Study：</b>对一致性好的 447 项测试建立 baseline，作为后续系统匹配的参考</li>
+  </ul>
+</div>
+
+<div class="footer">
+  芯片测试系统对比分析报告 | 数据来源：MTS2000 (SY6541WXS) & STS8300 (GV41C) | 自动生成
+</div>
+
+</div>
+
+<script>
+// Chart.js global defaults
+Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, sans-serif';
+Chart.defaults.color = '#666';
+
+// 1. Pass Rate Chart
+new Chart(document.getElementById('passRateChart'), {
+  type: 'bar',
+  data: {
+    labels: ['MTS2000', 'STS8300'],
+    datasets: [{
+      label: '良率 (%)',
+      data: [83.3, 100.0],
+      backgroundColor: ['rgba(255, 61, 0, 0.7)', 'rgba(0, 200, 83, 0.7)'],
+      borderColor: ['rgba(255, 61, 0, 1)', 'rgba(0, 200, 83, 1)'],
+      borderWidth: 2,
+      borderRadius: 8,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: (c) => c.raw + '%' } }
+    },
+    scales: { y: { beginAtZero: true, max: 105, ticks: { callback: (v) => v + '%' } } }
+  }
+});
+
+// 2. Test Time Chart
+new Chart(document.getElementById('testTimeChart'), {
+  type: 'bar',
+  data: {
+    labels: ['MTS2000', 'STS8300'],
+    datasets: [{
+      label: '平均测试时间 (ms)',
+      data: [6554, 9561],
+      backgroundColor: ['rgba(74, 108, 247, 0.7)', 'rgba(255, 152, 0, 0.7)'],
+      borderColor: ['rgba(74, 108, 247, 1)', 'rgba(255, 152, 0, 1)'],
+      borderWidth: 2,
+      borderRadius: 8,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, ticks: { callback: (v) => v + 'ms' } } }
+  }
+});
+
+// 3. Diff Distribution Chart
+new Chart(document.getElementById('diffDistChart'), {
+  type: 'bar',
+  data: {
+    labels: ['<1%', '1-5%', '5-20%', '20-50%', '50-100%', '>100%'],
+    datasets: [{
+      label: '测试项数量',
+      data: [447, 110, 67, 16, 66, 89],
+      backgroundColor: ['rgba(67, 160, 71, 0.7)', 'rgba(129, 199, 132, 0.7)', 'rgba(253, 216, 53, 0.7)', 'rgba(251, 140, 0, 0.7)', 'rgba(229, 57, 53, 0.7)', 'rgba(183, 28, 28, 0.7)'],
+      borderColor: ['rgba(67, 160, 71, 1)', 'rgba(129, 199, 132, 1)', 'rgba(253, 216, 53, 1)', 'rgba(251, 140, 0, 1)', 'rgba(229, 57, 53, 1)', 'rgba(183, 28, 28, 1)'],
+      borderWidth: 2,
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      title: { display: true, text: '共 795 项共有测试项的相对差异分布', font: { size: 13 } }
+    },
+    scales: { y: { beginAtZero: true, title: { display: true, text: '测试项数量' } } }
+  }
+});
+
+// 4. Category Chart
+new Chart(document.getElementById('categoryChart'), {
+  type: 'bar',
+  data: {
+    labels: ['OS (Open/Short)', 'Leakage', 'IQ (Quiescent Current)', 'Resistance', 'VBG (Bandgap)', 'IZTC', 'VREF', 'CLK (Clock)', 'POR/Flag', 'Address/Enable', 'VBAT/Voltage', 'Charger/Converter', 'Other'],
+    datasets: [{
+      label: '平均相对差异 (%)',
+      data: [1.9, 1250.7, 1.6, 0.9, 65.8, 300.3, 79.7, 41.6, 2.4, 1.0, 68.8, 1.4, 75.1],
+      backgroundColor: ['rgba(67, 160, 71, 0.7)', 'rgba(229, 57, 53, 0.7)', 'rgba(67, 160, 71, 0.7)', 'rgba(67, 160, 71, 0.7)', 'rgba(251, 140, 0, 0.7)', 'rgba(229, 57, 53, 0.7)', 'rgba(251, 140, 0, 0.7)', 'rgba(251, 140, 0, 0.7)', 'rgba(67, 160, 71, 0.7)', 'rgba(67, 160, 71, 0.7)', 'rgba(251, 140, 0, 0.7)', 'rgba(67, 160, 71, 0.7)', 'rgba(251, 140, 0, 0.7)'],
+      borderWidth: 2,
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { type: 'logarithmic', title: { display: true, text: '平均相对差异 % (对数刻度)' } }
+    }
+  }
+});
+</script>
+</body>
+</html>
