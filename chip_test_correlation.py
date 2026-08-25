@@ -579,17 +579,24 @@ def export_csv(results, meta, output_dir):
         w = csv.writer(f)
         w.writerow(["TestName", "Unit", "LL", "UL", "SpecWindow",
                      "ChipCount", "MeanDiff", "MedianDiff", "MinDiff", "MaxDiff",
-                     "StdDiff", "MeanRelSpec(%)", "MaxRelSpec(%)",
+                     "StdDiff", "MeanRelSpec(%)", "MaxAbsRelSpec(%)", "MaxRelSpec(%)", "MinRelSpec(%)",
+                     "StdRelSpec(%)",
                      "Positive", "Negative", "Zero", "Consistency(%)",
                      "DiffType", "Level", "LimitSame"])
         for item in results:
             s = item["stats"]
+            rels = [p["rel_diff_spec"] for p in item["per_chip"]
+                    if p["rel_diff_spec"] is not None]
+            min_rel = min(rels) if rels else None
+            max_rel = max(rels) if rels else None
+            std_rel = statistics.stdev(rels) if len(rels) > 1 else 0.0
             w.writerow([
                 item["name"], item["unit"],
                 item["ll"], item["ul"], item["spec_window"],
                 len([p for p in item["per_chip"] if p["abs_diff"] is not None]),
                 s["mean_diff"], s["median_diff"], s["min_diff"], s["max_diff"],
-                s["std_diff"], s["mean_rel_spec"], s["max_rel_spec"],
+                s["std_diff"], s["mean_rel_spec"], s["max_rel_spec"], max_rel, min_rel,
+                std_rel,
                 s["positive"], s["negative"], s["zero"], s["consistency"],
                 s["diff_type"], item["level"], item["limit_same"],
             ])
@@ -601,7 +608,7 @@ def export_csv(results, meta, output_dir):
 #  导出：Excel 汇总表（带条件标红）
 # ============================================================================
 def export_excel_summary(results, meta, output_path,
-                        rel_spec_threshold=None, red_rule="mean"):
+                        rel_spec_threshold=None, red_rules=("mean",), red_rule=None):
     """
     导出汇总表到 Excel + 原始数据 sheet。
 
@@ -610,9 +617,11 @@ def export_excel_summary(results, meta, output_path,
         meta: 元信息
         output_path: 输出 .xlsx 路径
         rel_spec_threshold: 相对spec%阈值（None=不标红）
-        red_rule: 标红规则
-            "mean" - |均值相对spec%| > threshold 标红（默认）
-            "max"  - |最大相对spec%| > threshold 标红（任一颗芯片超限即标红）
+        red_rules: 标红规则（可多选，取并集，任一满足即标红）
+            "mean"    - |均值相对spec%| > threshold 标红
+            "max_abs" - 最大绝对相对spec%（MaxAbsRelSpec） > threshold 标红（任一颗芯片超限即标红）
+            空列表/元组 = 不标红
+        red_rule: （兼容旧调用）字符串单规则，等价于 red_rules=[red_rule]，旧值 "max" 映射为 "max_abs"
     """
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
@@ -626,7 +635,7 @@ def export_excel_summary(results, meta, output_path,
     headers = [
         "TestName", "Unit", "LL", "UL", "SpecWindow",
         "ChipCount", "MeanDiff", "MaxAbsDiff", "StdDiff",
-        "MeanRelSpec(%)", "MaxRelSpec(%)", "MinRelSpec(%)", "StdRelSpec(%)",
+        "MeanRelSpec(%)", "MaxAbsRelSpec(%)", "MaxRelSpec(%)", "MinRelSpec(%)", "StdRelSpec(%)",
         "Positive", "Negative", "Zero", "Consistency(%)",
         "DiffType", "Level", "LimitSame",
     ]
@@ -654,7 +663,15 @@ def export_excel_summary(results, meta, output_path,
     normal_font = Font(size=10)
 
     threshold = abs(rel_spec_threshold) if rel_spec_threshold is not None else 0
-    rule = "max" if red_rule == "max" else "mean"
+    # 兼容字符串（旧调用）与列表（多选并集）
+    if red_rule is not None:
+        rules = [red_rule]
+    elif isinstance(red_rules, str):
+        rules = [red_rules]
+    else:
+        rules = list(red_rules or [])
+    # 旧值 "max" → 新语义 "max_abs"（最大绝对值）
+    rules = ["max_abs" if r == "max" else r for r in rules]
 
     # ── 数据行 ──
     for row_idx, item in enumerate(results, 2):
@@ -664,6 +681,7 @@ def export_excel_summary(results, meta, output_path,
                 if p["rel_diff_spec"] is not None]
         max_abs = max(abs(d) for d in diffs) if diffs else None
         chip_count = len(diffs)
+        max_abs_rel = s["max_rel_spec"]  # 已是非负的 max(abs(rels))
         max_rel = max(rels) if rels else None
         min_rel = min(rels) if rels else None
         std_rel = statistics.stdev(rels) if len(rels) > 1 else 0.0
@@ -674,18 +692,21 @@ def export_excel_summary(results, meta, output_path,
             item["ll"], item["ul"], item["spec_window"],
             chip_count,
             s["mean_diff"], max_abs, std_diff_local,
-            s["mean_rel_spec"], max_rel, min_rel, std_rel,
+            s["mean_rel_spec"], max_abs_rel, max_rel, min_rel, std_rel,
             s["positive"], s["negative"], s["zero"], s["consistency"],
             s["diff_type"], item["level"], item["limit_same"],
         ]
 
-        # 判断是否标红
+        # 判断是否标红（多规则并集：任一满足即标红）
         highlight = False
         if threshold > 0:
-            if rule == "max" and max_rel is not None and abs(max_rel) > threshold:
-                highlight = True
-            elif rule == "mean" and s["mean_rel_spec"] is not None and abs(s["mean_rel_spec"]) > threshold:
-                highlight = True
+            for r2 in rules:
+                if r2 == "max_abs" and max_abs_rel is not None and max_abs_rel > threshold:
+                    highlight = True
+                    break
+                elif r2 == "mean" and s["mean_rel_spec"] is not None and abs(s["mean_rel_spec"]) > threshold:
+                    highlight = True
+                    break
 
         for col, val in enumerate(row_data, 1):
             cell = ws.cell(row=row_idx, column=col, value=val)
@@ -982,8 +1003,8 @@ canvas {{ max-height: 400px; }}
         <th>差异程度</th>
         <th>差异类型</th>
         <th>均值差</th>
-        <th>相对spec(%)</th>
-        <th>最大相对(%)</th>
+        <th>均值相对spec(%)</th>
+        <th>最大绝对相对(%)</th>
         <th>正/负/零</th>
         <th>一致率(%)</th>
         <th>限值同</th>
@@ -1272,11 +1293,14 @@ class App(tk.Tk):
                             value=val, command=self._refresh_chart).pack(side="left", padx=3)
         ttk.Separator(ctrl_bar, orient="vertical").pack(side="left", fill="y", padx=8)
         ttk.Label(ctrl_bar, text="标红规则:", font=("", 9, "bold")).pack(side="left", padx=(5, 5))
-        self.red_rule_var = tk.StringVar(value="mean")
-        ttk.Radiobutton(ctrl_bar, text="均值相对spec%",
-                        variable=self.red_rule_var, value="mean").pack(side="left", padx=3)
-        ttk.Radiobutton(ctrl_bar, text="最大相对spec%",
-                        variable=self.red_rule_var, value="max").pack(side="left", padx=3)
+        self.red_rules = {
+            "mean": tk.BooleanVar(value=True),      # 均值相对spec%
+            "max_abs": tk.BooleanVar(value=False),  # 最大绝对相对spec%
+        }
+        ttk.Checkbutton(ctrl_bar, text="均值相对spec%",
+                        variable=self.red_rules["mean"]).pack(side="left", padx=3)
+        ttk.Checkbutton(ctrl_bar, text="最大绝对相对spec%",
+                        variable=self.red_rules["max_abs"]).pack(side="left", padx=3)
 
         self.fig = self.plt.Figure(figsize=(8, 5), dpi=100)
         self.canvas_fig = self.FigureCanvasTkAgg(self.fig, master=right)
@@ -1576,12 +1600,16 @@ class App(tk.Tk):
         outdir = self._get_outdir()
         path = os.path.join(outdir, "summary.xlsx")
         threshold = self._get_relspec_threshold()
-        rule = self.red_rule_var.get()
+        rules = [k for k, v in self.red_rules.items() if v.get()]
         try:
             export_excel_summary(self.results, self.meta, path,
-                                 rel_spec_threshold=threshold, red_rule=rule)
-            tag = f" (标红阈值: |{('均值' if rule=='mean' else '最大')}相对spec%| > {threshold}%)" if threshold else ""
-            messagebox.showinfo("成功", f"Excel 汇总表已导出:\n{path}{tag}")
+                                 rel_spec_threshold=threshold, red_rules=rules)
+            if threshold and rules:
+                names = {"mean": "均值", "max_abs": "最大绝对"}
+                tag = " 标红规则: " + "+".join(names[r] for r in rules) + f"相对spec% > {threshold}%"
+            else:
+                tag = " (未启用标红)"
+            messagebox.showinfo("成功", f"Excel 汇总表已导出:\n{path}\n{tag}")
         except Exception as e:
             messagebox.showerror("导出失败", str(e))
 
@@ -1598,16 +1626,17 @@ class App(tk.Tk):
         toolbar = ttk.Frame(win)
         toolbar.pack(fill="x", padx=5, pady=3)
         ttk.Label(toolbar, text="标红规则:").pack(side="left")
-        rule_var = tk.StringVar(value=self.red_rule_var.get() if hasattr(self, "red_rule_var") else "mean")
-        ttk.Radiobutton(toolbar, text="均值相对spec%",
-                        variable=rule_var, value="mean").pack(side="left", padx=2)
-        ttk.Radiobutton(toolbar, text="最大相对spec%（任一芯片超限）",
-                        variable=rule_var, value="max").pack(side="left", padx=2)
+        rule_mean_var = tk.BooleanVar(value=bool(self.red_rules.get("mean").get()) if hasattr(self, "red_rules") else True)
+        rule_maxabs_var = tk.BooleanVar(value=bool(self.red_rules.get("max_abs").get()) if hasattr(self, "red_rules") else False)
+        ttk.Checkbutton(toolbar, text="均值相对spec%",
+                        variable=rule_mean_var).pack(side="left", padx=2)
+        ttk.Checkbutton(toolbar, text="最大绝对相对spec%（任一芯片超限）",
+                        variable=rule_maxabs_var).pack(side="left", padx=2)
         ttk.Separator(toolbar, orient="vertical").pack(side="left", fill="y", padx=4)
         ttk.Label(toolbar, text="|相对spec%| >").pack(side="left")
         thresh_var = tk.StringVar(value=str(self._get_relspec_threshold() or ""))
         ttk.Entry(toolbar, textvariable=thresh_var, width=8).pack(side="left", padx=3)
-        ttk.Label(toolbar, text="%  的行标红").pack(side="left")
+        ttk.Label(toolbar, text="%  的行标红（多选取并集）").pack(side="left")
 
         def do_export():
             p = filedialog.asksaveasfilename(
@@ -1622,22 +1651,27 @@ class App(tk.Tk):
                         t = abs(float(thresh_var.get()))
                     except (ValueError, TypeError):
                         pass
+                    rules = []
+                    if rule_mean_var.get():
+                        rules.append("mean")
+                    if rule_maxabs_var.get():
+                        rules.append("max_abs")
                     export_excel_summary(self.results, self.meta, p,
-                                         rel_spec_threshold=t, red_rule=rule_var.get())
+                                         rel_spec_threshold=t, red_rules=rules)
                     messagebox.showinfo("成功", f"已导出:\n{p}", parent=win)
                 except Exception as e:
                     messagebox.showerror("失败", str(e), parent=win)
 
         ttk.Button(toolbar, text="导出Excel", command=do_export).pack(side="right", padx=5)
 
-        # Treeview（增加最大最小相对spec%列）
+        # Treeview（均值/最大绝对/最大/最小相对spec%列）
         cols = ("name", "unit", "ll", "ul", "sw", "cnt",
                 "mean_diff", "max_abs", "std",
-                "mean_rel", "max_rel", "min_rel",
+                "mean_rel", "max_abs_rel", "max_rel", "min_rel",
                 "pos", "neg", "zero", "cons", "type", "level")
         headers_disp = ("测试项", "单位", "LL", "UL", "Spec窗口",
                         "芯片数", "均值差", "最大绝对差", "差标准差",
-                        "均值相对spec%", "最大相对spec%", "最小相对spec%",
+                        "均值相对spec%", "最大绝对相对spec%", "最大相对spec%", "最小相对spec%",
                         "正", "负", "零", "一致率%", "类型", "程度")
 
         tree_frame = ttk.Frame(win)
@@ -1671,7 +1705,11 @@ class App(tk.Tk):
                 t = abs(float(thresh_var.get()))
             except (ValueError, TypeError):
                 t = None
-            r = rule_var.get()
+            rules = []
+            if rule_mean_var.get():
+                rules.append("mean")
+            if rule_maxabs_var.get():
+                rules.append("max_abs")
 
             for item in self.results:
                 s = item["stats"]
@@ -1679,6 +1717,7 @@ class App(tk.Tk):
                 rels = [p["rel_diff_spec"] for p in item["per_chip"]
                         if p["rel_diff_spec"] is not None]
                 max_abs = max(abs(d) for d in diffs) if diffs else None
+                max_abs_rel = s["max_rel_spec"]  # 已是非负的 max(abs(rels))
                 max_rel = max(rels) if rels else None
                 min_rel = min(rels) if rels else None
 
@@ -1694,32 +1733,43 @@ class App(tk.Tk):
                     fmt(item["ll"]), fmt(item["ul"]), fmt(item["spec_window"]),
                     len(diffs),
                     fmt(s["mean_diff"]), fmt(max_abs), fmt(s["std_diff"]),
-                    fmt(s["mean_rel_spec"], 2), fmt(max_rel, 2), fmt(min_rel, 2),
+                    fmt(s["mean_rel_spec"], 2), fmt(max_abs_rel, 2), fmt(max_rel, 2), fmt(min_rel, 2),
                     s["positive"], s["negative"], s["zero"],
                     fmt(s["consistency"], 1), s["diff_type"], item["level"],
                 )
 
                 tags = ()
                 if t:
-                    target = (max_rel if r == "max" else s["mean_rel_spec"])
-                    if target is not None:
-                        if abs(target) > t:
+                    for r2 in rules:
+                        if r2 == "max_abs" and max_abs_rel is not None and max_abs_rel > t:
                             tags = ("red",)
-                        elif abs(target) > t * 0.5:
-                            tags = ("yellow",)
+                            break
+                        elif r2 == "mean" and s["mean_rel_spec"] is not None and abs(s["mean_rel_spec"]) > t:
+                            tags = ("red",)
+                            break
+                    if not tags and t > 0:
+                        for r2 in rules:
+                            if r2 == "max_abs" and max_abs_rel is not None and max_abs_rel > t * 0.5:
+                                tags = ("yellow",)
+                                break
+                            elif r2 == "mean" and s["mean_rel_spec"] is not None and abs(s["mean_rel_spec"]) > t * 0.5:
+                                tags = ("yellow",)
+                                break
 
                 tree.insert("", tk.END, values=vals, tags=tags)
 
             # 状态栏
-            rule_label = "最大" if r == "max" else "均值"
+            names = {"mean": "均值", "max_abs": "最大绝对"}
+            rule_label = "+".join(names[r2] for r2 in rules) if rules else "无"
             cnt_label.config(text=f"共 {len(self.results)} 项"
-                                   + (f"  |  红色 = |{rule_label}相对spec%| > {t}%" if t else ""))
+                                   + (f"  |  标红 = ({rule_label})相对spec% > {t}%" if t else "  |  未启用标红"))
 
         # 刷新按钮
         ttk.Button(toolbar, text="刷新", command=populate).pack(side="right", padx=5)
 
         # 绑定刷新事件：改动规则 / 阈值后自动刷新
-        rule_var.trace_add("write", lambda *_: populate())
+        rule_mean_var.trace_add("write", lambda *_: populate())
+        rule_maxabs_var.trace_add("write", lambda *_: populate())
         thresh_var.trace_add("write", lambda *_: populate())
 
         # 底部状态
@@ -1809,12 +1859,13 @@ def cli_main(args):
     html_path = os.path.join(outdir, "correlation_report.html")
     export_html(results, meta, html_path)
     excel_path = os.path.join(outdir, "summary.xlsx")
-    rule = args.red_rule if args.red_rule in ("mean", "max") else "mean"
+    rules = list(args.red_rules) if args.red_rules else ["mean"]
     export_excel_summary(results, meta, excel_path,
-                         rel_spec_threshold=args.rel_spec_threshold, red_rule=rule)
-    if args.rel_spec_threshold:
-        rule_label = "均值" if rule == "mean" else "最大"
-        thresh_tag = f" (标红阈值: |{rule_label}相对spec%| > {args.rel_spec_threshold}%)"
+                         rel_spec_threshold=args.rel_spec_threshold, red_rules=rules)
+    if args.rel_spec_threshold and rules:
+        names = {"mean": "均值", "max_abs": "最大绝对"}
+        rule_label = "+".join(names[r] for r in rules)
+        thresh_tag = f" (标红阈值: ({rule_label})相对spec% > {args.rel_spec_threshold}%)"
     else:
         thresh_tag = ""
 
@@ -1876,8 +1927,8 @@ def main():
     parser.add_argument("--excel", action="store_true", help="导出 Excel 汇总表（带标红）")
     parser.add_argument("--rel-spec-threshold", type=float, default=None,
                         help="相对spec%%标红阈值，|相对spec%| > 此值的行标红（如 10 表示 10%%）")
-    parser.add_argument("--red-rule", choices=["mean", "max"], default="mean",
-                        help="标红规则: mean=均值相对spec%, max=最大相对spec%（任一芯片超限即标红）")
+    parser.add_argument("--red-rules", nargs="+", choices=["mean", "max_abs"], default=None,
+                        help="标红规则（可多选取并集）: mean=均值相对spec%, max_abs=最大绝对相对spec%。例: --red-rules mean max_abs")
     parser.add_argument("--chart-mode", choices=["diff", "pct", "compare"], default="diff",
                         help="图表模式: diff=差值散点 / pct=相对spec偏差%% / compare=双平台对比")
     args = parser.parse_args()

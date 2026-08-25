@@ -1,5 +1,6 @@
 # 本地生成的大体量输出（800+ 图表 PNG，可复生成）
 output/
+output_sample/
 
 # Python 缓存
 __pycache__/
